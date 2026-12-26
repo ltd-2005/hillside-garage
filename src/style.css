@@ -5,14 +5,9 @@
 @font-face{font-family:"Archivo";src:url("./fonts/archivo.woff2") format("woff2-variations");font-weight:100 900;font-stretch:100% 125%;font-style:normal;font-display:swap}
 @font-face{font-family:"Geist Mono";src:url("./fonts/geist-mono.woff2") format("woff2-variations");font-weight:100 900;font-style:normal;font-display:swap}
 @property --dot{syntax:"<length>";inherits:false;initial-value:0px}
-@property --ground{syntax:"<color>";inherits:true;initial-value:#e6e8e3}
-@property --ground-2{syntax:"<color>";inherits:true;initial-value:#d9ddd6}
-@property --ink{syntax:"<color>";inherits:true;initial-value:#131614}
-@property --ink-2{syntax:"<color>";inherits:true;initial-value:#4a524d}
-@property --hi{syntax:"<color>";inherits:true;initial-value:#8f4f00}
 
 :root{
-  --ground:#e6e8e3; --ground-2:#d9ddd6; --ground-3:#cdd2ca; --ink:#131614; --ink-2:#4a524d; --line:rgba(19,22,20,.14);
+  --day:#e6e8e3; --ground:var(--day); --ground-2:#d9ddd6; --ground-3:#cdd2ca; --ink:#131614; --ink-2:#4a524d; --line:rgba(19,22,20,.14);
   --amber:#f2a516; --amber-ink:#131614; --pit:#111513; --pit-2:#1a201c; --pit-ink:#e9ebe6; --pit-ink-2:#9ba49e; --pit-line:rgba(233,235,230,.14);
   --focus:#131614; --err:#a3261b; --hi:#8f4f00; --btn-shadow:#131614;
   --garage:#1d2124; /* the garage's fog and background colour: keep in sync with FOG in src/scene.js */
@@ -24,14 +19,19 @@
 }
 @media (prefers-color-scheme:dark){
   html .ph{--ph-dot:#323b35}
-  :root{--ground:#121614; --ground-2:#181d1a; --ground-3:#222924; --ink:#e6e9e4; --ink-2:#9ba49e; --line:rgba(230,233,228,.14);
+  :root{--day:#121614; --ground-2:#181d1a; --ground-3:#222924; --ink:#e6e9e4; --ink-2:#9ba49e; --line:rgba(230,233,228,.14);
     --pit:#0a0d0b; --pit-2:#141915; --focus:#f2a516; --err:#ff8a7a; --hi:#f2a516; --btn-shadow:#000; color-scheme:dark}
 }
 
-/* the night stretch: only the bands that go dark (and the header) re-style, so the fade stays cheap */
-.bar,.resto,.tape-2,.reviews{transition:--ground .7s var(--ease-io),--ground-2 .7s var(--ease-io),--ink .7s var(--ease-io),--ink-2 .7s var(--ease-io),--hi .7s var(--ease-io)}
-.resto,.tape-2,.reviews{background:var(--ground);color:var(--ink)}
+/* the night stretch: each dark band fades one sheet of night colour in behind its content (opacity only, so
+   the compositor does it), and the text colours flip once partway through (setNight in main.js). Never put a
+   transition on --ground, --ink and friends: everything in the band inherits them, so it restyled every frame. */
+.resto,.tape-2,.reviews{background:var(--day);color:var(--ink)}
+:is(.resto,.tape-2,.reviews)::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:#111513;opacity:0;transition:opacity .7s var(--ease-io);will-change:opacity}
+html.dusk :is(.resto,.tape-2,.reviews)::before{opacity:1}
 html.night :is(.bar,.resto,.tape-2,.reviews){--ground:#111513;--ground-2:#1a201c;--ink:#e9ebe6;--ink-2:#9ba49e;--hi:#f2a516;--line:rgba(233,235,230,.14)}
+/* hover fades must not run for every word and card when the theme flips, most of them off screen */
+html.flip :is(.tape-2 .tw,.mq-track li){transition:none}
 *{box-sizing:border-box;min-width:0}
 html{overflow-y:scroll;-webkit-text-size-adjust:100%;--sbw:14px}
 @media (pointer:coarse){html{--sbw:0px}}
@@ -76,7 +76,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 .quick .curtain span{transition-duration:.45s;transition-delay:calc(var(--i,0)*25ms)}
 
 /* header */
-.bar{position:fixed;z-index:40;top:0;left:0;right:var(--sbw);height:var(--bar-h);display:flex;align-items:center;gap:24px;padding:0 var(--gut);transition:background-color .4s,border-color .4s,color .4s;border-bottom:1px solid transparent;color:#eceee9}
+.bar{position:fixed;z-index:40;top:0;left:0;right:var(--sbw);height:var(--bar-h);display:flex;align-items:center;gap:24px;padding:0 var(--gut);transition:background-color .4s,border-color .4s,color 0s .16s;border-bottom:1px solid transparent;color:#eceee9}
 .bar.solid{background:var(--ground);border-color:var(--line);color:var(--ink)}
 .brand{font:700 21px/1 var(--sans);font-stretch:118%;letter-spacing:-.03em;text-decoration:none;white-space:nowrap;display:flex;gap:.25em}
 .brand-w{display:inline-block;transition:color .2s}
@@ -310,6 +310,9 @@ html.night .resto-floor{opacity:.3}
 .tape .tp:hover .ph{outline:3px solid var(--amber);outline-offset:-3px}
 .tape li.push-l{transform:translateX(-16px)}.tape li.push-r{transform:translateX(16px)}
 .tape li.push-l2{transform:translateX(-6px)}.tape li.push-r2{transform:translateX(6px)}
+/* its hairlines sit above the night sheet: a border would let the light band background show through */
+.tape-2{border:0;padding-block:calc(clamp(26px,3.6vw,52px) + 1px)}
+.tape-2::after{content:"";position:absolute;inset:0;pointer-events:none;border-block:1px solid var(--line)}
 .tape-2 .tw{font-weight:600}
 .tape-2 .tw:nth-child(4n+1){color:var(--hi)}
 .tape-2 .tw:hover{font-weight:900;color:var(--ink)}

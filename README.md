@@ -54,8 +54,9 @@ A slot without a photo shows a halftone placeholder with its number in the corne
 - The concrete mottle and the halftone photo placeholders are drawn in a second worker (`src/bake.worker.js`, OffscreenCanvas), with an on-page fallback.
 - `src/env.js` has the shared flags: `lowPower` (touch, 4 or fewer cores, 4 GB or less memory, Save-Data) lowers the 3D resolution, shadow map, antialiasing and texture sizes; `slowNet` loads 1x photos.
 - Photos on screen load first at high priority and the rest are held until they are in, then load nearest first. `public/sw.js` serves photos and the car model from a local cache on repeat visits.
+- The light/dark section change fades one sheet of colour behind each dark band (`html.dusk`) and flips the text colours once near the middle (`html.night`). Don't transition `--ground`, `--ink` or other inherited colours: every element in the band restyles on every frame.
 - The car model is packed with meshopt (`scripts/pack-car.mjs`).
-- QA: `scripts/trace.mjs` (main-thread time by type and the hottest functions, during load or a wheel scroll, CPU slowed 4x), `scripts/jank.mjs` (slow frames per section), `scripts/perf.mjs` (frame times while scrolling with the CPU slowed 4x), `scripts/check-modes.mjs` (overflow at phone widths, reduced motion, console errors), `scripts/page-shots.mjs` (screenshots). They use Playwright; set `CHROME_PATH` if its own browser is not installed.
+- QA: `scripts/trace.mjs` (main-thread time by type and the hottest functions, during load or a wheel scroll, CPU slowed 4x), `scripts/jank.mjs` (slow frames per section), `scripts/perf.mjs` (frame times while scrolling with the CPU slowed 4x), `scripts/night.mjs` (cost of the light/dark section change), `scripts/sections.mjs` (style, layout, paint and script time per section), `scripts/check-modes.mjs` (overflow at phone widths, reduced motion, console errors), `scripts/page-shots.mjs` (screenshots). They use Playwright; set `CHROME_PATH` if its own browser is not installed.
 
 ## Sound
 
