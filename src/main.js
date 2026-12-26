@@ -198,8 +198,11 @@ function setupScroll() {
   // hero: while pinned, the lift platform sinks and takes the car down into the pit
   ScrollTrigger.create({
     trigger: pin, start: 'top top', end: 'bottom bottom',
-    onUpdate: (st) => { heroP = st.progress; hero3d?.setScroll(heroP); sound.engine(heroP); bar.classList.toggle('solid', heroP > 0.8); },
+    onUpdate: (st) => { heroP = st.progress; hero3d?.setScroll(heroP); sound.engine(heroP); if (!reducedMotion) bar.classList.toggle('solid', heroP > 0.8); },
   });
+  // with reduced motion the hero isn't pinned, so there is no progress to read: the header turns solid once
+  // the hero has scrolled out from under it (it used to stay see-through, white on the light sections)
+  if (reducedMotion) ScrollTrigger.create({ trigger: pin, start: () => `bottom ${bar.offsetHeight}`, end: '+=1000000', toggleClass: { targets: bar, className: 'solid' }, invalidateOnRefresh: true });
   // each section has its own shop sound as you arrive, going down or coming back up
   [['#services', 'services'], ['#process', 'process'], ['#shop', 'shop'], ['#restoration', 'restoration'], ['#reviews', 'reviews'], ['#book', 'book'], ['.foot', 'foot']].forEach(([sel, name]) =>
     ScrollTrigger.create({ trigger: sel, start: 'top 62%', end: 'bottom 38%', onEnter: () => sound.section(name), onEnterBack: () => sound.section(name) }));
@@ -211,9 +214,15 @@ function setupScroll() {
   document.querySelectorAll('.kin').forEach((el) => once(el, 'top 86%', () => reveal(el)));
   once(statement, 'top 82%', () => { statement.classList.add('in'); setTimeout(() => statement.classList.add('done'), 2400); });
 
+  // the sheets behind the bands start fading at once ('dusk'); the text colours flip once, near the middle ('night')
+  let flip = 0;
+  const setNight = (on) => { root.classList.toggle('dusk', on); clearTimeout(flip); flip = setTimeout(() => {
+    root.classList.add('flip'); root.classList.toggle('night', on);
+    flip = setTimeout(() => root.classList.remove('flip'), 60);
+  }, 350); };
   // one dark stretch: the page fades to night across the restoration band and the strip after it
   const resto = document.querySelector('.resto');
-  ScrollTrigger.create({ trigger: resto, endTrigger: '.tape-2', start: 'top 55%', end: 'bottom 45%', onToggle: (st) => root.classList.toggle('night', st.isActive) });
+  ScrollTrigger.create({ trigger: resto, endTrigger: '.tape-2', start: 'top 55%', end: 'bottom 45%', onToggle: (st) => setNight(st.isActive) });
 
   const foot = document.querySelector('.foot');
   ScrollTrigger.create({ trigger: foot, start: 'top bottom', end: 'bottom top', onToggle: (st) => { footLive = st.isActive; foot.classList.toggle('live', st.isActive); foot3d?.setVisible(st.isActive && !document.hidden); } });
@@ -250,7 +259,10 @@ function setupScroll() {
     const track = document.querySelector('.pan-track'), prog = document.querySelector('.pan-progress');
     const dist = () => Math.max(0, track.scrollWidth - innerWidth);
     gsap.to(track, { x: () => -dist(), ease: 'none', scrollTrigger: { trigger: '.pan', start: 'top top', end: () => '+=' + dist(), pin: true, scrub: 0.7, anticipatePin: 1, invalidateOnRefresh: true, onUpdate: (st) => prog.style.setProperty('--p', st.progress.toFixed(3)) } });
-    gsap.utils.toArray('.steps .big').forEach((b, i) => gsap.fromTo(b, { fontWeight: 100 }, { fontWeight: 900, ease: 'none', scrollTrigger: { trigger: '.pan', start: () => `top+=${(i + 0.2) * dist() / 4} top`, end: () => `top+=${(i + 1.2) * dist() / 4} top`, scrub: 0.6, invalidateOnRefresh: true } }));
+    // the scrub alone moves the weight: the CSS hover transition is off here, or it restarted on every frame and
+    // smoothed the same value a second time. Steps of 10 look continuous and skip the frames that change nothing.
+    gsap.set('.steps .big', { transition: 'none' });
+    gsap.utils.toArray('.steps .big').forEach((b, i) => gsap.fromTo(b, { fontWeight: 100 }, { fontWeight: 900, snap: { fontWeight: 10 }, ease: 'none', scrollTrigger: { trigger: '.pan', start: () => `top+=${(i + 0.2) * dist() / 4} top`, end: () => `top+=${(i + 1.2) * dist() / 4} top`, scrub: 0.6, invalidateOnRefresh: true } }));
   });
   mm.add('(max-width: 1023px)', () => {
     gsap.utils.toArray('.steps li').forEach((li) => gsap.from(li, { y: 80, rotation: 2.5, opacity: 0, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: li, start: 'top 90%' } }));
@@ -265,7 +277,7 @@ function setupScroll() {
   gsap.from('.promises li', { x: 60, opacity: 0, duration: 1, ease: 'expo.out', stagger: 0.08, scrollTrigger: { trigger: '.promises', start: 'top 88%' } });
 
   // restoration: the rust letters climb out of the ground
-  gsap.fromTo(rustChars, { yPercent: 70, fontWeight: 200 }, { yPercent: 0, fontWeight: 900, ease: 'expo.out', duration: 1.4, stagger: 0.07, scrollTrigger: { trigger: '.giant', start: 'top 75%' } });
+  gsap.fromTo(rustChars, { yPercent: 70, fontWeight: 200 }, { yPercent: 0, fontWeight: 900, snap: { fontWeight: 10 }, ease: 'expo.out', duration: 1.4, stagger: 0.07, scrollTrigger: { trigger: '.giant', start: 'top 75%' } });
   once('.ba', 'top 70%', () => { const o = { v: 50 }; gsap.timeline().to(o, { v: 12, duration: 0.9, ease: 'power2.inOut', onUpdate: () => setBA(Math.round(o.v)) }).to(o, { v: 88, duration: 1.3, ease: 'power2.inOut', onUpdate: () => setBA(Math.round(o.v)) }).to(o, { v: 50, duration: 0.9, ease: 'power2.inOut', onUpdate: () => setBA(Math.round(o.v)) }); });
   gsap.from('.journey-list li', { y: 70, opacity: 0, duration: 1, ease: 'expo.out', stagger: 0.07, scrollTrigger: { trigger: '.journey-list', start: 'top 85%' } });
   gsap.from('.resto-list li', { y: 40, opacity: 0, duration: 0.9, ease: 'expo.out', stagger: 0.08, scrollTrigger: { trigger: '.resto-list', start: 'top 88%' } });
